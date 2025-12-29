@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Invoice CSV Generator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+        }
+        .container {
+            width: 600px;
+            margin: 30px auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 12px;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            margin-top: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            margin-top: 20px;
+            width: 100%;
+            padding: 10px;
+            background: #007bff;
+            color: #fff;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Invoice CSV Generator</h2>
+
+    <form method="post" action="/generate" enctype="multipart/form-data">
+        <label>Upload items file</label>
+        <input type="file" name="items_file" required>
+
+        <label>Total Number of Invoices</label>
+        <input type="number" name="num" required>
+
+        <label>Invoice Prefix</label>
+        <input type="text" name="prefix" value="INV">
+
+        <label>State</label>
+        <input type="text" name="state" value="Unknown">
+
+        <label>Interstate Sale</label>
+        <select name="interstate">
+            <option value="false">False</option>
+            <option value="true">True</option>
+        </select>
+
+        <label>Start Date</label>
+        <input type="date" name="start" required>
+
+        <label>End Date</label>
+        <input type="date" name="end" required>
+
+        <label>Off Days (comma separated)</label>
+        <input type="text" name="offdays" placeholder="YYYY-MM-DD,YYYY-MM-DD">
+
+        <label>Invoices Per Day</label>
+        <input type="number" name="perday" value="5">
+
+        <label>Amount Per Invoice</label>
+        <input type="number" name="perdayamount" value="5">
+
+        <label>Total Sale</label>
+        <input type="number" name="totalsale" value="5">
+
+        <label>Output CSV File</label>
+        <input type="text" name="output" value="invoices.csv">
+
+        <label>Tax Type</label>
+        <input type="text" name="taxtype" value="Loc">
+
+        <button type="submit">Generate Invoices</button>
+    </form>
+</div>
+
+</body>
+</html>
