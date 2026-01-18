@@ -39,6 +39,7 @@ import pandas as pd
 import sys
 import os
 from collections import Counter
+import random
 # set decimal precision high enough for intermediate calculations
 getcontext().prec = 9
 
@@ -171,7 +172,22 @@ def daterange(start: datetime, end: datetime):
     while cur <= end:
         yield cur
         cur += timedelta(days=1)
-
+        
+def randomItemSelection(quantities: List[int], excluded, zeroQuantities):
+    valid_numbers_set = set(range(0, len(quantities))) - excluded
+    itemCount = -1
+    index = -1
+    while True:
+        valid_numbers = list(valid_numbers_set - zeroQuantities)
+        if len(valid_numbers) == 0:
+            break
+        index = random.choice(valid_numbers)
+        if(quantities[index] > 0):
+            itemCount = 1
+            break
+        else:
+            zeroQuantities.add(index)    
+    return index, itemCount
 
 def generate_invoices(
     items: List[Dict],
@@ -192,10 +208,12 @@ def generate_invoices(
     inv_no = 1
     date_ptr = start_date
     invoices_today = 0
-    print("Generating invoices")
+    print("Generating invoices")    
+    zeroQuantities = set()
     # We'll iterate until we produce required number or run out of date range
     while inv_no <= num_invoices and date_ptr <= end_date:
         date_str = ymd(date_ptr)
+        # print(date_str)
         if date_str in offdays:
             # skip off-day
             date_ptr += timedelta(days=1)
@@ -208,34 +226,50 @@ def generate_invoices(
 
         inv_items = {} # shallow copy each
         # compute total (base + tax) for invoice
-        total = Decimal('0')
-        total_base = Decimal('0')
-        per_day_instant_amount = per_day_amount
+        total = 0
+        # total_base = Decimal('0')
         # create invoice
         # print(inv_no)
-        while total <= per_day_instant_amount:
-            for index, it in enumerate(items):
-                if int(quantities[index]) > 0:
-                    base = Decimal(it['Rate'])
-                    tax = (base * (Decimal(it['GST Rate']) / Decimal('100'))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)            
-                    total_base += base
-                    total += base + tax            
-                    if total < per_day_amount:                        
-                        if it['Description of Goods'] not in inv_items.keys():   
-                            new_dict = dict(it)
-                            new_dict['Quantity'] = 1
-                            new_dict['Amount'] = base
-                            inv_items[it['Description of Goods']] = new_dict
-                        else:                            
-                            inv_items[it['Description of Goods']]['Quantity'] += 1
-                            inv_items[it['Description of Goods']]['Amount'] = (base*inv_items[it['Description of Goods']]['Quantity']).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-                        quantities[index] = int(quantities[index]) - 1
-                    else:
+        excluded = set()
+        
+        while total <= per_day_amount:
+            # print(total)
+            # print(quantities)
+                index, itemCount = randomItemSelection(quantities, excluded, zeroQuantities)
+                if itemCount == -1:
+                    break
+            # for index, it in enumerate(items):
+                # if int(quantities[index]) > 0:
+                it = items[index]
+                end = int(float(per_day_amount - total) // (float(it['Rate'])*2) ) + 1
+                if end > quantities[index]:
+                    itemCount = random.randint(1, quantities[index])
+                else:
+                    itemCount = random.randint(1, end)
+                base = Decimal(it['Rate']) * itemCount
+                tax = (base * (Decimal(it['GST Rate']) / Decimal('100'))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)            
+                # total_base += base*itemCount
+                total += base + tax            
+                if total < per_day_amount:
+                    excluded.add(index)                                            
+                    if it['Description of Goods'] not in inv_items.keys():   
+                        new_dict = dict(it)
+                        new_dict['Quantity'] = itemCount
+                        new_dict['Amount'] = base
+                        inv_items[it['Description of Goods']] = new_dict
+                    else:                            
+                        inv_items[it['Description of Goods']]['Quantity'] += itemCount
+                        inv_items[it['Description of Goods']]['Amount'] += base
+                    quantities[index] = int(quantities[index]) - itemCount
+                else:
                     # print(inv_no, total_base)
-                        break       
+                    break       
                                 
         # rounded total and round-off
         # rounded_total = total.quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+        # rounded_total = total.quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+
+        # rounded_total = total.quantize(Decimal('1'), rounding=ROUND_HALF_UP)        
 
         invoices.append({
             'invoice_number': f"{prefix}-{str(inv_no).zfill(4)}",
@@ -252,10 +286,12 @@ def generate_invoices(
         if invoices_today >= per_day:
             date_ptr += timedelta(days=1)
             invoices_today = 0
+    # print(quantities)
     for index, quantity in enumerate(quantities):        
-        i = 1
+        i = 0
         while quantity > i:
             for invoice in invoices:  
+                inv_items = invoice['items']
                 if items[index]['Description of Goods'] not in inv_items.keys():
                     new_dict = dict(items[index])
                     new_dict['Quantity'] = 1  
@@ -266,7 +302,7 @@ def generate_invoices(
                     inv_items[items[index]['Description of Goods']]['Amount'] = (Decimal(inv_items[items[index]['Description of Goods']]['Quantity'])*Decimal(items[index]['Rate'])).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
                 i += 1
                 base = Decimal(items[index]['Rate'])
-                tax = (base * (Decimal(items[index]['GST Rate']) / Decimal('100'))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)            
+                tax = (base * (Decimal(items[index]['GST Rate']) * Decimal(inv_items[items[index]['Description of Goods']]['Quantity'])/ Decimal('100'))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)            
                 invoice['total'] += base + tax
                 if quantity < i:
                     break
@@ -357,6 +393,16 @@ def main(input_path: str, num: int, prefix: str, state: str, interstate: str, st
         raise SystemExit('Start and End dates must be in YYYY-MM-DD format')
     off_days = parse_offdays(offdays)
     per_day = max(1, int(perday))
+    
+    # input validation
+    # Total Days
+    days = (end_date - start_date).day - len(off_days)
+    if days * per_day < num:
+        raise SystemExit('Average invoice per day * total days is less than total number of invoices')
+    
+    if days * per_day_amount < total_sale:
+        raise SystemExit('Average invoice amount per day * total days is less than total sale')
+    
     data = read_excel_to_list_of_dicts(input_path, int(total_sale), 0)
     
     invoices = generate_invoices(items, int(num), prefix, state, is_interstate, start_date, end_date, off_days, int(per_day), int(per_day_amount), int(total_sale), data)
@@ -365,4 +411,4 @@ def main(input_path: str, num: int, prefix: str, state: str, interstate: str, st
 
 
 if __name__ == '__main__':
-    main()
+    main("Input Data_29.12.2025.xlsx", 231, "WH\/", "Gujarat", "False", '2025-11-01', '2025-11-30','2025-11-08,2025-11-15',10,5200,1192371,"invoices.csv","Loc")

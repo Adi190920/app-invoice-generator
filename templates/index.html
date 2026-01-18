@@ -60,10 +60,10 @@
         <input type="number" name="num" required>
 
         <label>Invoice Prefix</label>
-        <input type="text" name="prefix" value="INV">
+        <input type="text" name="prefix" value="INV" required>
 
         <label>State</label>
-        <input type="text" name="state" value="Unknown">
+        <input type="text" name="state" value="Unknown" required>
 
         <label>Interstate Sale</label>
         <select name="interstate">
@@ -78,16 +78,16 @@
         <input type="date" name="end" required>
 
         <label>Off Days (comma separated)</label>
-        <input type="text" name="offdays" placeholder="YYYY-MM-DD,YYYY-MM-DD">
+        <input type="text" name="offdays" placeholder="YYYY-MM-DD,YYYY-MM-DD" required>
 
         <label>Invoices Per Day</label>
-        <input type="number" name="perday" value="5">
+        <input type="number" name="perday" value="5" required>
 
-        <label>Amount Per Invoice</label>
-        <input type="number" name="perdayamount" value="5">
+        <label>Average Amount Per Invoice</label>
+        <input type="number" name="perdayamount" value="5" required>
 
         <label>Total Sale</label>
-        <input type="number" name="totalsale" value="5">
+        <input type="number" name="totalsale" value="5" required>
 
         <label>Output CSV File</label>
         <input type="text" name="output" value="invoices.csv">
