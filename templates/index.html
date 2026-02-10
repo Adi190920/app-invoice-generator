@@ -62,6 +62,12 @@
         <label>Invoice Prefix</label>
         <input type="text" name="prefix" value="INV" required>
 
+        <label>Start Invoice Number</label>
+        <input type="number" name="start_inv_num" required>
+
+        <label>End Invoice Number</label>
+        <input type="number" name="end_inv_num" required>
+
         <label>State</label>
         <input type="text" name="state" value="Unknown" required>
 
@@ -80,8 +86,11 @@
         <label>Off Days (comma separated)</label>
         <input type="text" name="offdays" placeholder="YYYY-MM-DD,YYYY-MM-DD" required>
 
-        <label>Invoices Per Day</label>
-        <input type="number" name="perday" value="5" required>
+        <label>Minimum Invoices Per Day</label>
+        <input type="number" name="min_perday" value="5" required>
+
+        <label>Maximum Invoices Per Day</label>
+        <input type="number" name="max_perday" value="5" required>
 
         <label>Average Amount Per Invoice</label>
         <input type="number" name="perdayamount" value="5" required>

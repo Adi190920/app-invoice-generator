@@ -35,12 +35,15 @@ def generate():
     
     num = request.form['num']
     prefix = request.form['prefix']
+    start_inv_num = request.form['start_inv_num']
+    end_inv_num = request.form['end_inv_num']
     state = request.form['state']
     interstate = request.form['interstate']
     start = request.form['start']
     end = request.form['end']
     offdays = request.form['offdays']
-    perday = request.form['perday']
+    max_perday = request.form['max_perday']
+    min_perday = request.form['min_perday']
     perdayamount = request.form['perdayamount']
     totalsale = request.form['totalsale']
     output = request.form['output']
@@ -56,7 +59,8 @@ def generate():
         "--start", start,
         "--end", end,
         "--offdays", offdays,
-        "--perday", perday,
+        "--min_perday", min_perday,
+        "--max_perday", max_perday,
         "--perdayamount", perdayamount,
         "--totalsale", totalsale,
         "--output", csv_file,
@@ -65,7 +69,7 @@ def generate():
     try:
         # subprocess.run(cmd, check=True)
         # result = subprocess.run(cmd, capture_output=True, text=True)
-        main(input_path, num, prefix, state, interstate, start, end, offdays, perday, perdayamount, totalsale, csv_file, taxtype)
+        main(input_path, num, prefix, state, start_inv_num, end_inv_num, interstate, start, end, offdays, min_perday, max_perday, perdayamount, totalsale, csv_file, taxtype)
     except Exception or RuntimeError as e:
         return f"<pre>{e}</pre>", 500
 

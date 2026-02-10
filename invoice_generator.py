@@ -193,25 +193,40 @@ def generate_invoices(
     items: List[Dict],
     num_invoices: int,
     prefix: str,
+    start_inv_num: int,
+    end_inv_num: int,
     state: str,
     is_interstate: bool,
     start_date: datetime,
     end_date: datetime,
     offdays: set,
-    per_day: int,
+    min_per_day_invoices: int,
+    max_per_day_invoices: int,
     per_day_amount: int,
     total_sale: int,
-    quantities: List[int]
+    quantities: List[int],
+    days: int
 ) -> List[Dict]:
     """Generate invoice objects. Each invoice contains items (copy) and metadata."""
     invoices = []
-    inv_no = 1
+    inv_no = start_inv_num
     date_ptr = start_date
     invoices_today = 0
     print("Generating invoices")    
     zeroQuantities = set()
+    per_day = random.randint(min_per_day_invoices, max_per_day_invoices)
+    while end_date in offdays:
+        end_date -= timedelta(days=1)
     # We'll iterate until we produce required number or run out of date range
-    while inv_no <= num_invoices and date_ptr <= end_date:
+    while inv_no <= end_inv_num and date_ptr <= end_date:
+        per_day = end_inv_num - inv_no
+        if per_day > 0 and date_ptr != end_date:
+            if min_per_day_invoices > per_day:
+                per_day = random.randint(1, per_day)
+            elif max_per_day_invoices > per_day:
+                per_day = random.randint(min_per_day_invoices, per_day)
+            else:
+                per_day = random.randint(min_per_day_invoices, max_per_day_invoices)
         date_str = ymd(date_ptr)
         # print(date_str)
         if date_str in offdays:
@@ -365,7 +380,7 @@ def format_decimal(d: Decimal) -> str:
         return str(d)
 
 
-def main(input_path: str, num: int, prefix: str, state: str, interstate: str, start, end, offdays, perday: int, per_day_amount: int, total_sale: int, csv_file: str, taxtype: str):
+def main(input_path: str, num: int, prefix: str, start_inv_num: int, end_inv_num: int, state: str, interstate: str, start, end, offdays, min_perday: int, max_perday: int, per_day_amount: int, total_sale: int, csv_file: str, taxtype: str):
     # p = argparse.ArgumentParser(description="Invoice CSV generator")
     # p.add_argument('--items', required=True, help='Path to items CSV')
     # p.add_argument('--num', type=int, required=True, help='Number of invoices to generate')
@@ -390,25 +405,24 @@ def main(input_path: str, num: int, prefix: str, state: str, interstate: str, st
         start_date = datetime.strptime(start, DATE_FMT)
         end_date = datetime.strptime(end, DATE_FMT)
     except ValueError:
-        raise SystemExit('Start and End dates must be in YYYY-MM-DD format')
+        raise RuntimeError('Start and End dates must be in YYYY-MM-DD format')
     off_days = parse_offdays(offdays)
-    per_day = max(1, int(perday))
     
     # input validation
     # Total Days
-    days = (end_date - start_date).day - len(off_days)
-    if days * per_day < num:
-        raise SystemExit('Average invoice per day * total days is less than total number of invoices')
+    days = (end_date - start_date).days - len(off_days)
+    # if days * per_day < int(num):
+    #     raise RuntimeError('Average invoice per day * total days is less than total number of invoices')
     
-    if days * per_day_amount < total_sale:
-        raise SystemExit('Average invoice amount per day * total days is less than total sale')
+    if int(num) * int(per_day_amount) < int(total_sale):
+        raise RuntimeError('Average invoice amount per day * total number of invoices is less than total sale')
     
     data = read_excel_to_list_of_dicts(input_path, int(total_sale), 0)
     
-    invoices = generate_invoices(items, int(num), prefix, state, is_interstate, start_date, end_date, off_days, int(per_day), int(per_day_amount), int(total_sale), data)
+    invoices = generate_invoices(items, int(num), prefix, start_inv_num, end_inv_num, state, is_interstate, start_date, end_date, off_days, int(min_perday), int(max_perday), int(per_day_amount), int(total_sale), data, days)
     write_csv(invoices, csv_file, taxtype)
     print(f"Wrote {len(invoices)} invoices to {csv_file}")
 
 
 if __name__ == '__main__':
-    main("Input Data_29.12.2025.xlsx", 231, "WH\/", "Gujarat", "False", '2025-11-01', '2025-11-30','2025-11-08,2025-11-15',10,5200,1192371,"invoices.csv","Loc")
+    main("SSK Patna 21.01.2026.xlsx", 105, "WH\/", 513, 617, "Bihar", "False", '2026-01-01', '2026-01-31','2026-01-10',3,6,7100,738877,"invoices.csv","Loc")
