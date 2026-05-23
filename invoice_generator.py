@@ -119,7 +119,7 @@ def read_excel_to_list_of_dicts(file_path, total_sale, sheet_name=0):
         raise FileNotFoundError(f"File not found: {file_path}")
         
         # Read Excel file into a DataFrame
-    df = pd.read_excel(file_path, sheet_name=sheet_name)  # dtype=str to keep all as strings
+    df = pd.read_excel(file_path, sheet_name=sheet_name, engine="openpyxl")  # dtype=str to keep all as strings
         
         # Drop completely empty rows
     df.dropna(how='all', inplace=True)
@@ -153,7 +153,7 @@ def read_items_csv(path: str) -> List[Dict]:
     with open(path, newline="", encoding="utf-8-sig") as f:
         
         # Read Excel file into a DataFrame
-        df = pd.read_excel(path, sheet_name=0)  # dtype=str to keep all as strings
+        df = pd.read_excel(path, sheet_name=0, engine="openpyxl")  # dtype=str to keep all as strings
         
         # Drop completely empty rows
         df.dropna(how='all', inplace=True)
@@ -189,6 +189,21 @@ def randomItemSelection(quantities: List[int], excluded, zeroQuantities):
             zeroQuantities.add(index)    
     return index, itemCount
 
+def generate_random_numbers(start, end, length, target_sum):
+    if target_sum < length * start or target_sum > length * end:
+        return None
+
+    result = [start] * length
+    remaining = target_sum - (start * length)
+
+    while remaining > 0:
+        i = random.randint(0, length - 1)
+        if result[i] < end:
+            result[i] += 1
+            remaining -= 1
+
+    return result
+
 def generate_invoices(
     items: List[Dict],
     num_invoices: int,
@@ -212,23 +227,17 @@ def generate_invoices(
     inv_no = start_inv_num
     date_ptr = start_date
     invoices_today = 0
+    i = 0
     print("Generating invoices")    
     zeroQuantities = set()
     per_day = random.randint(min_per_day_invoices, max_per_day_invoices)
     while end_date in offdays:
         end_date -= timedelta(days=1)
+    invoices_list = generate_random_numbers(min_per_day_invoices, max_per_day_invoices, days, num_invoices)
     # We'll iterate until we produce required number or run out of date range
     while inv_no <= end_inv_num and date_ptr <= end_date:
-        per_day = end_inv_num - inv_no
-        if per_day > 0 and date_ptr != end_date:
-            if min_per_day_invoices > per_day:
-                per_day = random.randint(1, per_day)
-            elif max_per_day_invoices > per_day:
-                per_day = random.randint(min_per_day_invoices, per_day)
-            else:
-                per_day = random.randint(min_per_day_invoices, max_per_day_invoices)
+        per_day = invoices_list[i]
         date_str = ymd(date_ptr)
-        # print(date_str)
         if date_str in offdays:
             # skip off-day
             date_ptr += timedelta(days=1)
@@ -236,6 +245,7 @@ def generate_invoices(
             continue
         if invoices_today >= per_day:
             date_ptr += timedelta(days=1)
+            i += 1
             invoices_today = 0
             continue
 
@@ -301,6 +311,7 @@ def generate_invoices(
         if invoices_today >= per_day:
             date_ptr += timedelta(days=1)
             invoices_today = 0
+            i += 1
     # print(quantities)
     for index, quantity in enumerate(quantities):        
         i = 0
@@ -418,8 +429,7 @@ def main(input_path: str, num: int, prefix: str, start_inv_num: int, end_inv_num
         raise RuntimeError('Average invoice amount per day * total number of invoices is less than total sale')
     
     data = read_excel_to_list_of_dicts(input_path, int(total_sale), 0)
-    
-    invoices = generate_invoices(items, int(num), prefix, start_inv_num, end_inv_num, state, is_interstate, start_date, end_date, off_days, int(min_perday), int(max_perday), int(per_day_amount), int(total_sale), data, days)
+    invoices = generate_invoices(items, int(num), prefix, int(start_inv_num), int(end_inv_num), state, is_interstate, start_date, end_date, off_days, int(min_perday), int(max_perday), int(per_day_amount), int(total_sale), data, days)
     write_csv(invoices, csv_file, taxtype)
     print(f"Wrote {len(invoices)} invoices to {csv_file}")
 

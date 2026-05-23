@@ -45,6 +45,37 @@
         button:hover {
             background: #0056b3;
         }
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid #007bff;
+            border-radius: 4px;
+            background: #fff;
+            color: #007bff;
+            margin-top: 0;
+            transition: all 0.3s ease;
+        }
+        .tab-btn:hover {
+            background: #e7f1ff;
+        }
+        .tab-btn.active {
+            background: #007bff;
+            color: #fff;
+        }
+        .form-section {
+            display: none;
+        }
+        .form-section.active {
+            display: block;
+        }
     </style>
 </head>
 <body>
@@ -52,61 +83,120 @@
 <div class="container">
     <h2>Invoice CSV Generator</h2>
 
-    <form method="post" action="/generate" enctype="multipart/form-data">
-        <label>Upload items file</label>
-        <input type="file" name="items_file" required>
+    <div class="tab-buttons">
+        <button type="button" class="tab-btn active" onclick="showForm('form1')">Invoice Generator</button>
+        <button type="button" class="tab-btn" onclick="showForm('form2')">Ecustomer Invoice Generator</button>
+    </div>
 
-        <label>Total Number of Invoices</label>
-        <input type="number" name="num" required>
+    <!-- Form 1 -->
+    <div id="form1" class="form-section active">
+        <form method="post" action="/generate" enctype="multipart/form-data">
+            <label>Upload items file</label>
+            <input type="file" name="items_file" required>
 
-        <label>Invoice Prefix</label>
-        <input type="text" name="prefix" value="INV" required>
+            <label>Total Number of Invoices</label>
+            <input type="number" name="num" required>
 
-        <label>Start Invoice Number</label>
-        <input type="number" name="start_inv_num" required>
+            <label>Invoice Prefix</label>
+            <input type="text" name="prefix" value="INV" required>
 
-        <label>End Invoice Number</label>
-        <input type="number" name="end_inv_num" required>
+            <label>Start Invoice Number</label>
+            <input type="number" name="start_inv_num" required>
 
-        <label>State</label>
-        <input type="text" name="state" value="Unknown" required>
+            <label>End Invoice Number</label>
+            <input type="number" name="end_inv_num" required>
 
-        <label>Interstate Sale</label>
-        <select name="interstate">
-            <option value="false">False</option>
-            <option value="true">True</option>
-        </select>
+            <label>State</label>
+            <input type="text" name="state" value="Unknown" required>
 
-        <label>Start Date</label>
-        <input type="date" name="start" required>
+            <label>Interstate Sale</label>
+            <select name="interstate">
+                <option value="false">False</option>
+                <option value="true">True</option>
+            </select>
 
-        <label>End Date</label>
-        <input type="date" name="end" required>
+            <label>Start Date</label>
+            <input type="date" name="start" required>
 
-        <label>Off Days (comma separated)</label>
-        <input type="text" name="offdays" placeholder="YYYY-MM-DD,YYYY-MM-DD" required>
+            <label>End Date</label>
+            <input type="date" name="end" required>
 
-        <label>Minimum Invoices Per Day</label>
-        <input type="number" name="min_perday" value="5" required>
+            <label>Off Days (comma separated)</label>
+            <input type="text" name="offdays" placeholder="YYYY-MM-DD,YYYY-MM-DD" required>
 
-        <label>Maximum Invoices Per Day</label>
-        <input type="number" name="max_perday" value="5" required>
+            <label>Minimum Invoices Per Day</label>
+            <input type="number" name="min_perday" value="5" required>
 
-        <label>Average Amount Per Invoice</label>
-        <input type="number" name="perdayamount" value="5" required>
+            <label>Maximum Invoices Per Day</label>
+            <input type="number" name="max_perday" value="5" required>
 
-        <label>Total Sale</label>
-        <input type="number" name="totalsale" value="5" required>
+            <label>Average Amount Per Invoice</label>
+            <input type="number" name="perdayamount" value="5" required>
 
-        <label>Output CSV File</label>
-        <input type="text" name="output" value="invoices.csv">
+            <label>Total Sale</label>
+            <input type="number" name="totalsale" value="5" required>
 
-        <label>Tax Type</label>
-        <input type="text" name="taxtype" value="Loc">
+            <label>Output CSV File</label>
+            <input type="text" name="output" value="invoices.csv">
 
-        <button type="submit">Generate Invoices</button>
-    </form>
+            <label>Tax Type</label>
+            <input type="text" name="taxtype" value="Loc">
+
+            <button type="submit">Generate Invoices</button>
+        </form>
+    </div>
+
+    <!-- Form 2 -->
+    <div id="form2" class="form-section">
+        <form method="post" action="/generate-ecustomer" enctype="multipart/form-data">
+            <label>Upload items file</label>
+            <input type="file" name="items_file" required>
+
+            <label>Upload ecustomer file</label>
+            <input type="file" name="ecustomer_file" required>
+
+            <label>Total Number of Invoices</label>
+            <input type="number" name="num" required>
+
+            <label>Invoice Prefix</label>
+            <input type="text" name="prefix" value="INV" required>
+
+            <!-- Add your Form 2 specific fields here -->
+            <label>Start Invoice Number</label>
+            <input type="number" name="start_inv_num" required>
+
+            <label>End Invoice Number</label>
+            <input type="number" name="end_inv_num" required>
+
+            <label>Output CSV File</label>
+            <input type="text" name="output" value="invoices_ecustomer.csv">
+
+            <label>Tax Type</label>
+            <input type="text" name="taxtype" value="Loc">
+            <button type="submit">Generate Invoices (Alt)</button>
+        </form>
+    </div>
 </div>
+
+<script>
+    function showForm(formId) {
+        // Hide all form sections
+        document.querySelectorAll('.form-section').forEach(section => {
+            section.classList.remove('active');
+        });
+        
+        // Remove active class from all tab buttons
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        // Show selected form
+        document.getElementById(formId).classList.add('active');
+        
+        // Add active class to clicked button
+        event.target.classList.add('active');
+    }
+</script>
 
 </body>
 </html>

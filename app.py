@@ -4,6 +4,7 @@ import os
 import sys
 from werkzeug.utils import secure_filename
 from invoice_generator import main
+from invoice_generator_ecustomer import mainEcustomer
 app = Flask(__name__)
 
 UPLOAD_DIR="uploads"
@@ -49,27 +50,46 @@ def generate():
     output = request.form['output']
     taxtype = request.form['taxtype']
     csv_file = writable_path(output)
-    cmd = [
-        "python", "./invoice_generator.py",
-        "--items", input_path,
-        "--num", num,
-        "--prefix", prefix,
-        "--state", state,
-        "--interstate", interstate,
-        "--start", start,
-        "--end", end,
-        "--offdays", offdays,
-        "--min_perday", min_perday,
-        "--max_perday", max_perday,
-        "--perdayamount", perdayamount,
-        "--totalsale", totalsale,
-        "--output", csv_file,
-        "--taxtype", taxtype
-    ]
+    
     try:
-        # subprocess.run(cmd, check=True)
-        # result = subprocess.run(cmd, capture_output=True, text=True)
-        main(input_path, num, prefix, state, start_inv_num, end_inv_num, interstate, start, end, offdays, min_perday, max_perday, perdayamount, totalsale, csv_file, taxtype)
+        main(input_path, num, prefix, start_inv_num, end_inv_num, state, interstate, start, end, offdays, min_perday, max_perday, perdayamount, totalsale, csv_file, taxtype)
+    except Exception or RuntimeError as e:
+        return f"<pre>{e}</pre>", 500
+
+
+    
+    
+    return send_file(csv_file,as_attachment=True,download_name=output)
+
+@app.route('/generate-ecustomer', methods=['POST'])
+def generate_ecustomer():
+    
+    ecustomer_file = request.files['ecustomer_file']
+    if ecustomer_file.filename == '':
+        return "o file uploaded", 400
+    ecustomer_filename = secure_filename(ecustomer_file.filename)
+    ecustomer_input_path = os.path.join(UPLOAD_DIR, ecustomer_filename)
+    ecustomer_file.save(ecustomer_input_path)
+        
+    file = request.files['items_file']
+    if file.filename == '':
+        return "o file uploaded", 400
+    filename = secure_filename(file.filename)
+    input_path = os.path.join(UPLOAD_DIR, filename)
+    file.save(input_path)
+    
+
+    
+    num = request.form['num']
+    prefix = request.form['prefix']
+    start_inv_num = request.form['start_inv_num']
+    
+    end_inv_num = request.form['end_inv_num']    
+    taxtype = request.form['taxtype']
+    output = request.form['output']
+    csv_file = writable_path(output)
+    try:
+        mainEcustomer(input_path, ecustomer_input_path, prefix, csv_file, taxtype, start_inv_num, end_inv_num, num)
     except Exception or RuntimeError as e:
         return f"<pre>{e}</pre>", 500
 
